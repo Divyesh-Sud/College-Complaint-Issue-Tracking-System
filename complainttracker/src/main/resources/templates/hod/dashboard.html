@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>HOD Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600;6..72,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .action-row { display: flex; gap: 8px; margin-top: 10px; }
+        .action-row select { padding: 6px 8px; border: 1px solid var(--color-border); font-family: inherit; font-size: 13px; }
+        .action-row button { padding: 6px 14px; background: var(--color-primary); color: white; border: none; cursor: pointer; font-size: 13px; }
+        .reassign-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--color-border); }
+        .reassign-box p { font-size: 13px; color: var(--status-rejected); margin: 0 0 8px; }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar('dashboard')}"></div>
+    <main class="main-content">
+        <div th:replace="~{fragments/layout :: topbar('Department Overview')}"></div>
+
+        <div th:if="${#lists.isEmpty(departmentComplaints)}" class="empty-state">
+            <p>No complaints in your department yet.</p>
+        </div>
+
+        <div class="complaint-list">
+            <div th:each="c : ${departmentComplaints}" class="complaint-card" th:class="'complaint-card status-' + ${#strings.toLowerCase(c.status.name())}" style="flex-direction:column; align-items:stretch;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                    <div>
+                        <h3 th:text="${c.title}">Title</h3>
+                        <div class="complaint-meta">
+                            <span th:text="${c.category}"></span>
+                            <span th:text="${'Student: ' + c.student.fullName}"></span>
+                            <span th:text="${c.assignedStaff != null ? ('Staff: ' + c.assignedStaff.fullName) : 'Unassigned'}"></span>
+                        </div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
+                        <span class="status-badge" th:class="'status-badge status-' + ${#strings.toLowerCase(c.status.name())}" th:text="${c.status}"></span>
+                        <span th:if="${c.escalated}" class="escalated-flag">⚠ SLA Breached</span>
+                        <span th:if="${c.status.name() != 'RESOLVED' and c.status.name() != 'CLOSED' and c.status.name() != 'REJECTED'}"
+                              class="sla-timer" th:attr="data-deadline=${#temporals.format(c.slaDeadline, 'yyyy-MM-dd''T''HH:mm:ss')}">Loading...</span>
+                    </div>
+                </div>
+
+                <!-- Still on-time complaints: normal assign + status controls -->
+                <div th:if="${c.status.name() == 'OPEN' or c.status.name() == 'IN_PROGRESS'}">
+                    <form th:action="@{/hod/complaints/{id}/assign(id=${c.id})}" method="post" class="action-row">
+                        <select name="staffId">
+                            <option th:each="s : ${staffList}" th:value="${s.id}" th:text="${s.fullName}"></option>
+                        </select>
+                        <button type="submit">Assign Staff</button>
+                    </form>
+
+                    <form th:action="@{/hod/complaints/{id}/update-status(id=${c.id})}" method="post" class="action-row">
+                        <select name="newStatus">
+                            <option value="IN_PROGRESS">In Progress</option>
+                            <option value="RESOLVED">Resolved</option>
+                            <option value="CLOSED">Closed</option>
+                            <option value="REJECTED">Rejected</option>
+                        </select>
+                        <input type="text" name="remark" placeholder="Remark (optional)" style="flex:1; padding:6px 8px; border:1px solid var(--color-border); font-family: inherit; font-size: 13px;">
+                        <button type="submit">Update Status</button>
+                    </form>
+                </div>
+
+                <!-- Escalated: HOD can still close it out directly, or reassign for a fresh SLA clock -->
+                <div th:if="${c.status.name() == 'ESCALATED'}">
+                    <form th:action="@{/hod/complaints/{id}/update-status(id=${c.id})}" method="post" class="action-row">
+                        <select name="newStatus">
+                            <option value="IN_PROGRESS">In Progress</option>
+                            <option value="RESOLVED">Resolved</option>
+                            <option value="CLOSED">Closed</option>
+                            <option value="REJECTED">Rejected</option>
+                        </select>
+                        <input type="text" name="remark" placeholder="Remark (optional)" style="flex:1; padding:6px 8px; border:1px solid var(--color-border); font-family: inherit; font-size: 13px;">
+                        <button type="submit">Update Status</button>
+                    </form>
+
+                    <div class="reassign-box">
+                        <p>This complaint missed its SLA. Reassign it to give a staff member a fresh deadline.</p>
+                        <form th:action="@{/hod/complaints/{id}/reassign(id=${c.id})}" method="post" class="action-row">
+                            <select name="staffId">
+                                <option th:each="s : ${staffList}" th:value="${s.id}" th:text="${s.fullName}"></option>
+                            </select>
+                            <select name="priority">
+                                <option value="LOW">Low</option>
+                                <option value="MEDIUM" selected="selected">Medium</option>
+                                <option value="HIGH">High</option>
+                            </select>
+                            <input type="text" name="remark" placeholder="Reason (optional)" style="flex:1; padding:6px 8px; border:1px solid var(--color-border); font-family: inherit; font-size: 13px;">
+                            <button type="submit">Reassign</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Rejected: reassign only -->
+                <div th:if="${c.status.name() == 'REJECTED'}" class="reassign-box">
+                    <p>This complaint was rejected. Reassign it to give it another chance.</p>
+                    <form th:action="@{/hod/complaints/{id}/reassign(id=${c.id})}" method="post" class="action-row">
+                        <select name="staffId">
+                            <option th:each="s : ${staffList}" th:value="${s.id}" th:text="${s.fullName}"></option>
+                        </select>
+                        <select name="priority">
+                            <option value="LOW">Low</option>
+                            <option value="MEDIUM" selected="selected">Medium</option>
+                            <option value="HIGH">High</option>
+                        </select>
+                        <input type="text" name="remark" placeholder="Reason (optional)" style="flex:1; padding:6px 8px; border:1px solid var(--color-border); font-family: inherit; font-size: 13px;">
+                        <button type="submit">Reassign</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/sla-timer.js}"></script>
+</body>
+</html>

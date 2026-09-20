@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - Complaint Tracker</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="auth-container">
+        <h2>Campus Complaint & Issue Tracker</h2>
+        <h3>Login</h3>
+
+        <p th:if="${param.error}" class="error-msg">Invalid email or password.</p>
+        <p th:if="${param.logout}" class="success-msg">You have been logged out.</p>
+        <p th:if="${param.registered}" class="success-msg">Registration successful. Please log in.</p>
+
+        <form th:action="@{/login}" method="post">
+            <label>Email</label>
+            <input type="email" name="username" required>
+
+            <label>Password</label>
+            <input type="password" name="password" required>
+
+            <button type="submit">Login</button>
+        </form>
+
+        <p>Are you a student? <a th:href="@{/register}">Register here</a></p>
+        <p style="font-size:12px; color: var(--color-text-muted); margin-top:10px;">
+            Staff and HOD accounts are created by the college administrator.
+        </p>
+    </div>
+</body>
+</html>

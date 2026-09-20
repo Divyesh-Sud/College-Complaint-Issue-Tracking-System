@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Staff Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600;6..72,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .status-form { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+        .status-form select, .status-form input { padding: 6px 8px; border: 1px solid var(--color-border); font-family: inherit; font-size: 13px; }
+        .status-form button { padding: 6px 14px; background: var(--color-primary); color: white; border: none; cursor: pointer; font-size: 13px; }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar('dashboard')}"></div>
+    <main class="main-content">
+        <div th:replace="~{fragments/layout :: topbar('Assigned Complaints')}"></div>
+
+        <div th:if="${error}" class="error-msg" style="margin-bottom:16px;" th:text="${error}"></div>
+
+        <h3 style="margin-bottom:12px;">Available Complaints in Your Department</h3>
+        <div th:if="${#lists.isEmpty(unclaimed)}" class="empty-state">
+            <p>No unclaimed complaints right now.</p>
+        </div>
+        <div class="complaint-list" style="margin-bottom:32px;">
+            <div th:each="c : ${unclaimed}" class="complaint-card" th:class="'complaint-card status-' + ${#strings.toLowerCase(c.status.name())}">
+                <div>
+                    <h3 th:text="${c.title}">Title</h3>
+                    <div class="complaint-meta">
+                        <span th:text="${c.category}"></span>
+                        <span th:text="${'Student: ' + c.student.fullName}"></span>
+                        <span th:if="${c.status.name() != 'RESOLVED' and c.status.name() != 'CLOSED' and c.status.name() != 'REJECTED'}"
+                              class="sla-timer" th:attr="data-deadline=${#temporals.format(c.slaDeadline, 'yyyy-MM-dd''T''HH:mm:ss')}">Loading...</span>
+                    </div>
+                </div>
+                <form th:action="@{/staff/complaints/{id}/claim(id=${c.id})}" method="post">
+                    <button type="submit" style="padding:8px 16px; background: var(--color-primary); color:white; border:none; cursor:pointer;">Claim</button>
+                </form>
+            </div>
+        </div>
+
+        <h3 style="margin-bottom:12px;">My Assigned Complaints</h3>
+        <div th:if="${#lists.isEmpty(assigned)}" class="empty-state">
+            <p>No complaints assigned to you yet.</p>
+        </div>
+
+        <div class="complaint-list">
+            <div th:each="c : ${assigned}" class="complaint-card" th:class="'complaint-card status-' + ${#strings.toLowerCase(c.status.name())}" style="flex-direction:column; align-items:stretch;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                    <div>
+                        <h3 th:text="${c.title}">Title</h3>
+                        <div class="complaint-meta">
+                            <span th:text="${c.category}"></span>
+                            <span th:text="${'Student: ' + c.student.fullName}"></span>
+                        </div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
+                        <span class="status-badge" th:class="'status-badge status-' + ${#strings.toLowerCase(c.status.name())}" th:text="${c.status}"></span>
+                        <span th:if="${c.escalated}" class="escalated-flag">⚠ SLA Breached</span>
+                        <span th:if="${c.status.name() != 'RESOLVED' and c.status.name() != 'CLOSED' and c.status.name() != 'REJECTED'}"
+                              class="sla-timer" th:attr="data-deadline=${#temporals.format(c.slaDeadline, 'yyyy-MM-dd''T''HH:mm:ss')}">Loading...</span>
+                    </div>
+                </div>
+
+                <form th:if="${c.status.name() != 'RESOLVED' and c.status.name() != 'CLOSED' and c.status.name() != 'REJECTED'}"
+                      th:action="@{/staff/complaints/{id}/update-status(id=${c.id})}" method="post" class="status-form">
+                    <select name="newStatus">
+                        <option value="IN_PROGRESS">In Progress</option>
+                        <option value="RESOLVED">Resolved</option>
+                        <option value="CLOSED">Closed</option>
+                        <option value="REJECTED">Rejected</option>
+                    </select>
+                    <input type="text" name="remark" placeholder="Add a remark (optional)" style="flex:1;">
+                    <button type="submit">Update</button>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/sla-timer.js}"></script>
+</body>
+</html>

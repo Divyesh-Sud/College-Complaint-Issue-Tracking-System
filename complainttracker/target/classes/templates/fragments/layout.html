@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<div th:fragment="sidebar(active)" class="sidebar">
+    <div class="sidebar-brand">
+        <span class="brand-mark">CT</span>
+        <span class="brand-name">Complaint<br>Tracker</span>
+    </div>
+
+    <nav class="sidebar-nav">
+        <div sec:authorize="hasRole('STUDENT')">
+            <a th:href="@{/student/dashboard}" th:class="${active == 'dashboard'} ? 'nav-link active' : 'nav-link'">Dashboard</a>
+            <a th:href="@{/student/complaints/new}" th:class="${active == 'new-complaint'} ? 'nav-link active' : 'nav-link'">File a Complaint</a>
+        </div>
+        <div sec:authorize="hasRole('STAFF')">
+            <a th:href="@{/staff/dashboard}" th:class="${active == 'dashboard'} ? 'nav-link active' : 'nav-link'">Assigned Complaints</a>
+        </div>
+        <div sec:authorize="hasRole('HOD')">
+            <a th:href="@{/hod/dashboard}" th:class="${active == 'dashboard'} ? 'nav-link active' : 'nav-link'">Department Overview</a>
+        </div>
+        <div sec:authorize="hasRole('ADMIN')">
+            <a th:href="@{/admin/dashboard}" th:class="${active == 'dashboard'} ? 'nav-link active' : 'nav-link'">System Overview</a>
+            <a th:href="@{/admin/users}" th:class="${active == 'users'} ? 'nav-link active' : 'nav-link'">Manage Users</a>
+        </div>
+    </nav>
+
+    <form th:action="@{/logout}" method="post" class="sidebar-logout">
+        <button type="submit">Log out</button>
+    </form>
+</div>
+
+<div th:fragment="topbar(pageTitle)" class="topbar">
+    <h1 th:text="${pageTitle}">Page Title</h1>
+    <div class="topbar-user">
+        <span sec:authentication="name">user@example.com</span>
+    </div>
+</div>
+
+</body>
+</html>
