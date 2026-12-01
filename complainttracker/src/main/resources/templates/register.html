@@ -2,28 +2,47 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Register</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/app-refresh.css}">
 </head>
 <body>
     <div class="auth-container">
         <h2>Register as a Student</h2>
-        <p th:if="${error}" class="error-msg" th:text="${error}"></p>
+        <p th:if="${error}" class="error-msg" th:text="${error}" role="alert"></p>
 
-        <form th:action="@{/register}" th:object="${user}" method="post">
-            <label>Full Name</label>
-            <input type="text" th:field="*{fullName}" required>
+        <form th:action="@{/register}" th:object="${registrationForm}" method="post">
+            <label for="fullName">Full Name</label>
+            <input id="fullName" type="text" th:field="*{fullName}"
+                   autocomplete="name" maxlength="100" required>
+            <p th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" class="error-msg"></p>
 
-            <label>Email</label>
-            <input type="email" th:field="*{email}" required>
+            <label for="email">Email</label>
+            <input id="email" type="email" th:field="*{email}"
+                   autocomplete="email" maxlength="254" required>
+            <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="error-msg"></p>
 
-            <label>Password</label>
-            <input type="password" th:field="*{password}" required>
+            <label for="password">Password</label>
+            <input id="password" type="password" th:field="*{password}"
+                   autocomplete="new-password" minlength="12" maxlength="64" required>
+            <small>Use a long, unique passphrase. Spaces are allowed.</small>
+            <p th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="error-msg"></p>
 
-            <label>Department</label>
-            <input type="text" th:field="*{department}" placeholder="e.g. Computer Science">
+            <label for="departmentId">Department</label>
+            <select id="departmentId" th:field="*{departmentId}" required>
+                <option value="">Choose your department</option>
+                <option th:each="department : ${departments}"
+                        th:value="${department.id}"
+                        th:text="${department.name}"></option>
+            </select>
+            <p th:if="${#fields.hasErrors('departmentId')}"
+               th:errors="*{departmentId}" class="error-msg"></p>
+            <small th:if="${#lists.isEmpty(departments)}">
+                Departments are not available yet. Please contact the administrator.
+            </small>
 
-            <button type="submit">Register</button>
+            <button type="submit" th:disabled="${#lists.isEmpty(departments)}">Register</button>
         </form>
 
         <p>Already have an account? <a th:href="@{/login}">Login here</a></p>

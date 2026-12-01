@@ -1,6 +1,7 @@
 package com.college.complainttracker.service;
 
 import com.college.complainttracker.model.*;
+
 import com.college.complainttracker.repository.ComplaintRepository;
 import com.college.complainttracker.repository.ComplaintUpdateRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,21 +12,35 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ComplaintService {
 
     @Autowired
     private ComplaintRepository complaintRepository;
+    
+    @Autowired
+    private IssuePulseService issuePulseService;
 
     @Autowired
     private ComplaintUpdateRepository complaintUpdateRepository;
 
+    @Autowired
+    private NotificationService notificationService;
+
+    @Transactional
     public Complaint createComplaint(Complaint complaint) {
+        LocalDateTime now = LocalDateTime.now();
+
         complaint.setSlaDeadline(calculateSlaDeadline(complaint.getPriority()));
-        complaint.setCreatedAt(LocalDateTime.now());
-        complaint.setUpdatedAt(LocalDateTime.now());
-        return complaintRepository.save(complaint);
+        complaint.setCreatedAt(now);
+        complaint.setUpdatedAt(now);
+        complaint.setIssuePulse(issuePulseService.attachToComplaint(complaint));
+
+        Complaint saved = complaintRepository.save(complaint);
+        notificationService.complaintSubmitted(saved);
+        return saved;
     }
 
     private LocalDateTime calculateSlaDeadline(String priority) {
@@ -33,7 +48,7 @@ public class ComplaintService {
         if (priority == null) return now.plusDays(5);
 
         switch (priority.toUpperCase()) {
-            case "HIGH":   return now.plusHours(24);
+            case "HIGH":   return now.plusSeconds(20);
             case "MEDIUM": return now.plusDays(3);
             case "LOW":    return now.plusDays(7);
             default:       return now.plusDays(5);
@@ -58,7 +73,9 @@ public class ComplaintService {
         complaint.setUpdatedAt(LocalDateTime.now());
         // Note: escalated flag is intentionally NOT reset here — a complaint that breached
         // its SLA keeps that mark permanently, even once resolved/closed.
-        return complaintRepository.save(complaint);
+        Complaint saved = complaintRepository.save(complaint);
+        notificationService.statusChanged(saved, oldStatus, newStatus, remark, updatedBy);
+        return saved;
     }
 
     public Complaint assignStaff(Long complaintId, User staff, User assignedBy) {
@@ -75,7 +92,9 @@ public class ComplaintService {
         log.setRemark("Assigned to " + staff.getFullName());
         complaintUpdateRepository.save(log);
 
-        return complaintRepository.save(complaint);
+        Complaint saved = complaintRepository.save(complaint);
+        notificationService.complaintAssigned(saved, staff, assignedBy);
+        return saved;
     }
 
     public Complaint claimComplaint(Long complaintId, User staff) {
@@ -86,7 +105,9 @@ public class ComplaintService {
         }
         complaint.setAssignedStaff(staff);
         complaint.setUpdatedAt(LocalDateTime.now());
-        return complaintRepository.save(complaint);
+        Complaint saved = complaintRepository.save(complaint);
+        notificationService.complaintAssigned(saved, staff, staff);
+        return saved;
     }
 
     public Complaint reassignComplaint(Long complaintId, User newStaff, String newPriority, User reassignedBy, String remark) {
@@ -111,7 +132,9 @@ public class ComplaintService {
         log.setRemark((remark != null && !remark.isBlank()) ? remark : defaultRemark);
         complaintUpdateRepository.save(log);
 
-        return complaintRepository.save(complaint);
+        Complaint saved = complaintRepository.save(complaint);
+        notificationService.complaintAssigned(saved, newStaff, reassignedBy);
+        return saved;
     }
 
     public List<Complaint> getUnclaimedByDepartment(String department) {
@@ -159,7 +182,7 @@ public class ComplaintService {
         return result;
     }
 
-    @Scheduled(fixedRate = 15 * 60 * 1000)
+    @Scheduled(fixedRate = 15 * 15 * 100)
     public void runSlaEscalationCheck() {
         List<ComplaintStatus> excluded = Arrays.asList(ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED, ComplaintStatus.REJECTED);
         List<Complaint> overdue = complaintRepository
@@ -185,6 +208,8 @@ public class ComplaintService {
                         + complaint.getAssignedStaff().getFullName());
                 complaintUpdateRepository.save(log);
             }
+
+            notificationService.complaintEscalated(complaint);
         }
     }
 }

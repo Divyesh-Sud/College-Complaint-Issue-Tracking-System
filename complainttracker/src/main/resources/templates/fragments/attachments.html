@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Strip of photo thumbnails for a complaint. Use: ~{fragments/attachments :: list(${c})} -->
+<div th:fragment="list(complaint)" class="attachment-grid"
+     th:if="${!#lists.isEmpty(complaint.attachments)}">
+    <a th:each="a : ${complaint.attachments}" class="attachment-thumb"
+       th:href="@{/attachments/{id}(id=${a.id})}" target="_blank" rel="noopener"
+       th:title="${a.originalFilename}">
+        <img th:src="@{/attachments/{id}(id=${a.id})}" th:alt="${a.originalFilename}" loading="lazy">
+    </a>
+</div>
+</body>
+</html>

@@ -6,6 +6,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600;6..72,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/app-refresh.css}">
     <style>
         .status-form { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
         .status-form select, .status-form input { padding: 6px 8px; border: 1px solid var(--color-border); font-family: inherit; font-size: 13px; }
@@ -34,9 +35,10 @@
                         <span th:if="${c.status.name() != 'RESOLVED' and c.status.name() != 'CLOSED' and c.status.name() != 'REJECTED'}"
                               class="sla-timer" th:attr="data-deadline=${#temporals.format(c.slaDeadline, 'yyyy-MM-dd''T''HH:mm:ss')}">Loading...</span>
                     </div>
+                    <div th:replace="~{fragments/attachments :: list(${c})}"></div>
                 </div>
                 <form th:action="@{/staff/complaints/{id}/claim(id=${c.id})}" method="post">
-                    <button type="submit" style="padding:8px 16px; background: var(--color-primary); color:white; border:none; cursor:pointer;">Claim</button>
+                    <button type="submit" class="btn btn-claim">Claim</button>
                 </form>
             </div>
         </div>
@@ -63,6 +65,8 @@
                               class="sla-timer" th:attr="data-deadline=${#temporals.format(c.slaDeadline, 'yyyy-MM-dd''T''HH:mm:ss')}">Loading...</span>
                     </div>
                 </div>
+
+                <div th:replace="~{fragments/attachments :: list(${c})}"></div>
 
                 <form th:if="${c.status.name() != 'RESOLVED' and c.status.name() != 'CLOSED' and c.status.name() != 'REJECTED'}"
                       th:action="@{/staff/complaints/{id}/update-status(id=${c.id})}" method="post" class="status-form">

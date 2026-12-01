@@ -25,7 +25,7 @@ public class StaffController {
     public String dashboard(Authentication auth, Model model) {
         User staff = userService.findByEmail(auth.getName());
         model.addAttribute("assigned", complaintService.getByAssignedStaff(staff));
-        model.addAttribute("unclaimed", complaintService.getUnclaimedByDepartment(staff.getDepartment()));
+        model.addAttribute("unclaimed", complaintService.getUnclaimedByDepartment(staff.getDepartment().getName()));
         return "staff/dashboard";
     }
 

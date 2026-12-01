@@ -13,6 +13,10 @@
         <div sec:authorize="hasRole('STUDENT')">
             <a th:href="@{/student/dashboard}" th:class="${active == 'dashboard'} ? 'nav-link active' : 'nav-link'">Dashboard</a>
             <a th:href="@{/student/complaints/new}" th:class="${active == 'new-complaint'} ? 'nav-link active' : 'nav-link'">File a Complaint</a>
+            <a th:href="@{/student/issue-pulse}"
+   th:class="${active == 'issue-pulse'} ? 'nav-link active' : 'nav-link'">
+    Issue Pulse
+</a>
         </div>
         <div sec:authorize="hasRole('STAFF')">
             <a th:href="@{/staff/dashboard}" th:class="${active == 'dashboard'} ? 'nav-link active' : 'nav-link'">Assigned Complaints</a>
@@ -23,6 +27,7 @@
         <div sec:authorize="hasRole('ADMIN')">
             <a th:href="@{/admin/dashboard}" th:class="${active == 'dashboard'} ? 'nav-link active' : 'nav-link'">System Overview</a>
             <a th:href="@{/admin/users}" th:class="${active == 'users'} ? 'nav-link active' : 'nav-link'">Manage Users</a>
+            <a th:href="@{/admin/departments}" th:class="${active == 'departments'} ? 'nav-link active' : 'nav-link'">Manage Departments</a>
         </div>
     </nav>
 

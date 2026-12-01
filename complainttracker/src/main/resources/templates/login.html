@@ -2,32 +2,111 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Login - Complaint Tracker</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in - Complaint Tracker</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500&family=Newsreader:wght@600&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/login.css}">
+    <link rel="stylesheet" th:href="@{/css/app-refresh.css}">
 </head>
-<body>
-    <div class="auth-container">
-        <h2>Campus Complaint & Issue Tracker</h2>
-        <h3>Login</h3>
+<body class="login-page">
 
-        <p th:if="${param.error}" class="error-msg">Invalid email or password.</p>
-        <p th:if="${param.logout}" class="success-msg">You have been logged out.</p>
-        <p th:if="${param.registered}" class="success-msg">Registration successful. Please log in.</p>
+    <aside class="login-brand">
+        <div class="login-logo">
+            <span class="brand-mark">CT</span>
+            <span class="name">Complaint Tracker</span>
+        </div>
 
-        <form th:action="@{/login}" method="post">
-            <label>Email</label>
-            <input type="email" name="username" required>
+        <div class="login-pitch">
+            <h1>Raise it. Track it. Get it resolved.</h1>
+            <p>One place for students and staff to report campus issues and follow them until they are closed.</p>
+            <ul class="login-points">
+                <li><span class="dot">&#10003;</span> Live status on every complaint you file</li>
+                <li><span class="dot">&#10003;</span> Unattended complaints escalate automatically</li>
+                <li><span class="dot">&#10003;</span> Clear accountability from staff up to the HOD</li>
+            </ul>
+        </div>
 
-            <label>Password</label>
-            <input type="password" name="password" required>
+        <div class="login-foot">B. K. Birla College (Autonomous), Kalyan</div>
+    </aside>
 
-            <button type="submit">Login</button>
-        </form>
+    <main class="login-form-side">
+        <div class="login-card">
+            <h2>Welcome back</h2>
+            <p class="sub">Sign in to your account to continue.</p>
 
-        <p>Are you a student? <a th:href="@{/register}">Register here</a></p>
-        <p style="font-size:12px; color: var(--color-text-muted); margin-top:10px;">
-            Staff and HOD accounts are created by the college administrator.
-        </p>
-    </div>
+            <div th:if="${param.error}" class="alert alert-error" role="alert">
+                Incorrect email or password. Please try again.
+            </div>
+            <div th:if="${param.locked}" class="alert alert-warn" role="alert">
+                Too many failed attempts. This account is locked for 15 minutes. Please try again later.
+            </div>
+            <div th:if="${param.logout}" class="alert alert-success" role="status">
+                You have been signed out.
+            </div>
+            <div th:if="${param.registered}" class="alert alert-success" role="status">
+                Account created. You can sign in now.
+            </div>
+            <div th:if="${param.verified}" class="alert alert-success" role="status">
+    Email verified. You can sign in now.
+</div>
+
+<div th:if="${param.verificationSent}" class="alert alert-success" role="status">
+    If that address needs verification, a link has been sent. Check your inbox and spam folder.
+</div>
+
+<div th:if="${param.unverified}" class="alert alert-warn" role="alert">
+    Verify your email before signing in. You can request another link below.
+</div>
+
+<div th:if="${param.invalidToken}" class="alert alert-warn" role="alert">
+    That link is invalid or expired. Request a new one below.
+</div>
+
+            <form id="login-form" th:action="@{/login}" method="post">
+                <div class="field">
+                    <label for="username">Email</label>
+                    <input type="email" id="username" name="username"
+                           autocomplete="username" placeholder="you@bkbirla.edu"
+                           required autofocus>
+                </div>
+
+                <div class="field">
+                    <label for="password">Password</label>
+                    <div class="password-wrap">
+                        <input type="password" id="password" name="password"
+                               autocomplete="current-password" placeholder="Enter your password"
+                               required>
+                        <button type="button" id="toggle-pw" class="toggle-pw"
+                                aria-controls="password" aria-pressed="false">Show</button>
+                    </div>
+                </div>
+
+                <div class="login-options">
+                    <label class="remember">
+                        <input type="checkbox" name="remember-me"> Keep me signed in
+                    </label>
+                </div>
+
+                <button type="submit" id="login-btn" class="btn-login">Sign in</button>
+            </form>
+
+            <div class="login-alt">
+                New student? <a th:href="@{/register}">Create an account</a>
+                <small>Staff and HOD accounts are created by the college administrator.</small>
+            </div>
+            <form th:action="@{/resend-verification}" method="post">
+    <label for="resend-email">Need another verification link?</label>
+    <input id="resend-email" type="email" name="email"
+           autocomplete="email" required>
+    <button type="submit">Resend link</button>
+</form>
+        </div>
+    </main>
+
+    <script th:src="@{/js/login.js}"></script>
 </body>
 </html>

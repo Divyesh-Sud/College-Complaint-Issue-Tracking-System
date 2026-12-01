@@ -6,6 +6,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600;6..72,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/app-refresh.css}">
 </head>
 <body>
 <div class="app-shell">
@@ -22,8 +23,13 @@
                 <label>Email</label>
                 <input type="email" th:value="${editUser.email}" disabled>
 
-                <label>Department</label>
-                <input type="text" name="department" th:value="${editUser.department}">
+                <label for="departmentId">Department</label>
+                <select id="departmentId" name="departmentId" required>
+                    <option th:each="department : ${departments}"
+                            th:value="${department.id}"
+                            th:text="${department.name + (department.active ? '' : ' (inactive)')}"
+                            th:selected="${editUser.department != null and editUser.department.id == department.id}"></option>
+                </select>
 
                 <div th:if="${editUser.role.name() == 'STUDENT'}">
                     <p style="font-size:13px; color:var(--color-text-muted); margin-top:14px;">Role: Student (fixed)</p>

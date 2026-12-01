@@ -2,55 +2,130 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Complaint Detail</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600;6..72,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Complaint details</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
-    <style>
-        .detail-card { background: var(--color-surface); border: 1px solid var(--color-border); padding: 24px; max-width: 640px; margin-bottom: 24px; }
-        .detail-card p { color: var(--color-text-muted); line-height: 1.6; }
-        .timeline { list-style: none; padding: 0; max-width: 640px; }
-        .timeline li { border-left: 2px solid var(--color-border); padding: 0 0 18px 18px; position: relative; margin-left: 6px; }
-        .timeline li::before { content: ''; width: 9px; height: 9px; background: var(--color-primary); border-radius: 50%; position: absolute; left: -5px; top: 4px; }
-        .timeline .t-meta { font-size: 12px; color: var(--color-text-muted); margin-top: 2px; }
-    </style>
+    <link rel="stylesheet" th:href="@{/css/app-refresh.css}">
 </head>
 <body>
 <div class="app-shell">
     <div th:replace="~{fragments/layout :: sidebar('dashboard')}"></div>
+
     <main class="main-content">
-        <div th:replace="~{fragments/layout :: topbar(${complaint.title})}"></div>
+        <div class="detail-page">
+            <div th:replace="~{fragments/layout :: topbar('Complaint details')}"></div>
 
-        <div class="detail-card">
-            <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
-                <span class="status-badge" th:class="'status-badge status-' + ${#strings.toLowerCase(complaint.status.name())}" th:text="${complaint.status}">Status</span>
-                <span th:if="${complaint.escalated}" class="escalated-flag">⚠ SLA Breached</span>
-                <span th:if="${complaint.status.name() != 'RESOLVED' and complaint.status.name() != 'CLOSED' and complaint.status.name() != 'REJECTED'}"
-                      class="sla-timer" th:attr="data-deadline=${#temporals.format(complaint.slaDeadline, 'yyyy-MM-dd''T''HH:mm:ss')}">Loading...</span>
-            </div>
-            <p th:text="${complaint.description}">Description</p>
-            <div class="complaint-meta">
-                <span th:text="${'Category: ' + complaint.category}"></span>
-                <span th:text="${'Priority: ' + complaint.priority}"></span>
-                <span th:text="${'Department: ' + complaint.department}"></span>
-            </div>
-            <p th:if="${complaint.assignedStaff != null}"
-               th:text="${'Assigned to: ' + complaint.assignedStaff.fullName}"></p>
+            <a class="detail-back" th:href="@{/student/dashboard}">
+                &larr; Back to my complaints
+            </a>
+
+            <article class="detail-card">
+                <header class="detail-header">
+                    <div>
+                        <span class="eyebrow">
+                            Complaint #<span th:text="${complaint.id}">1</span>
+                        </span>
+                        <h2 th:text="${complaint.title}">Complaint title</h2>
+                    </div>
+
+                    <div class="complaint-trailing">
+                        <span class="status-badge"
+                              th:class="'status-badge status-' + ${#strings.toLowerCase(complaint.status.name())}"
+                              th:text="${complaint.status}">Status</span>
+                        <span th:if="${complaint.escalated}" class="escalated-flag">
+                            SLA breached
+                        </span>
+                    </div>
+                </header>
+
+                <section class="detail-description-block">
+                    <h3>Description</h3>
+                    <p class="detail-description" th:text="${complaint.description}">
+                        Complaint description
+                    </p>
+                </section>
+
+                <section class="detail-description-block" th:if="${!#lists.isEmpty(complaint.attachments)}">
+                    <h3>Photos</h3>
+                    <div th:replace="~{fragments/attachments :: list(${complaint})}"></div>
+                </section>
+
+                <dl class="detail-facts">
+                    <div class="detail-fact">
+                        <dt>Category</dt>
+                        <dd th:text="${complaint.category}">Category</dd>
+                    </div>
+
+                    <div class="detail-fact">
+                        <dt>Priority</dt>
+                        <dd th:text="${complaint.priority}">Priority</dd>
+                    </div>
+
+                    <div class="detail-fact">
+                        <dt>Department</dt>
+                        <dd th:text="${complaint.department != null ? complaint.department : 'Not set'}">
+                            Department
+                        </dd>
+                    </div>
+
+                    <div class="detail-fact">
+                        <dt>Filed</dt>
+                        <dd th:text="${#temporals.format(complaint.createdAt, 'dd MMM yyyy')}">
+                            Date
+                        </dd>
+                    </div>
+
+                    <div th:if="${complaint.assignedStaff != null}" class="detail-fact">
+                        <dt>Assigned to</dt>
+                        <dd th:text="${complaint.assignedStaff.fullName}">Staff member</dd>
+                    </div>
+                </dl>
+
+                <div th:if="${complaint.status.name() != 'RESOLVED' and complaint.status.name() != 'CLOSED' and complaint.status.name() != 'REJECTED'}"
+                     class="detail-sla">
+                    <p>Service target · Track the deadline for this request.</p>
+                    <span class="sla-timer"
+                          th:attr="data-deadline=${#temporals.format(complaint.slaDeadline, 'yyyy-MM-dd''T''HH:mm:ss')}">
+                        Loading...
+                    </span>
+                </div>
+            </article>
+
+            <section class="history-panel" aria-labelledby="history-title">
+                <div class="history-header">
+                    <h2 id="history-title">Update history</h2>
+                    <span class="history-count"
+                          th:text="|${#lists.size(history)} updates|">0 updates</span>
+                </div>
+
+                <ol class="timeline">
+                    <li th:each="h : ${history}">
+                        <div class="timeline-event">
+                            <strong th:text="${h.oldStatus + ' → ' + h.newStatus}">
+                                Status change
+                            </strong>
+                            <div class="t-meta">
+                                <span th:text="${h.updatedBy.fullName}">Updated by</span>
+                                <span> · </span>
+                                <time th:attr="datetime=${#temporals.format(h.timestamp, 'yyyy-MM-dd''T''HH:mm:ss')}"
+                                      th:text="${#temporals.format(h.timestamp, 'dd MMM yyyy, HH:mm')}">
+                                    Date and time
+                                </time>
+                            </div>
+                            <p th:if="${h.remark != null and !h.remark.isEmpty()}"
+                               th:text="${h.remark}">Update remark</p>
+                        </div>
+                    </li>
+
+                    <li th:if="${#lists.isEmpty(history)}">
+                        <div class="history-empty">No status updates yet.</div>
+                    </li>
+                </ol>
+            </section>
         </div>
-
-        <h3 style="margin-bottom:12px;">Status History</h3>
-        <ul class="timeline">
-            <li th:each="h : ${history}">
-                <strong th:text="${h.oldStatus + ' → ' + h.newStatus}">Status change</strong>
-                <div class="t-meta" th:text="${h.updatedBy.fullName + ' — ' + #temporals.format(h.timestamp, 'dd MMM yyyy, HH:mm')}"></div>
-                <p th:if="${h.remark != null and !h.remark.isEmpty()}" th:text="${h.remark}"></p>
-            </li>
-            <li th:if="${#lists.isEmpty(history)}">
-                <span style="color: var(--color-text-muted);">No updates yet.</span>
-            </li>
-        </ul>
     </main>
 </div>
+
 <script th:src="@{/js/sla-timer.js}"></script>
 </body>
 </html>

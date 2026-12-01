@@ -2,6 +2,8 @@ package com.college.complainttracker.model;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "complaints")
@@ -33,6 +35,22 @@ public class Complaint {
     private User assignedStaff;
 
     private String department;
+    private String location;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "issue_pulse_id")
+    private IssuePulse issuePulse;
+    public String getLocation() { return location; }
+    public void setLocation(String location) { this.location = location; }
+
+    public IssuePulse getIssuePulse() { return issuePulse; }
+    public void setIssuePulse(IssuePulse issuePulse) { this.issuePulse = issuePulse; }
+
+    @OneToMany(mappedBy = "complaint")
+    @OrderBy("id ASC")
+    private List<ComplaintAttachment> attachments = new ArrayList<>();
+
+    public List<ComplaintAttachment> getAttachments() { return attachments; }
 
     private LocalDateTime createdAt = LocalDateTime.now();
     private LocalDateTime updatedAt = LocalDateTime.now();

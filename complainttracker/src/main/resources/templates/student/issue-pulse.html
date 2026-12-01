@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Issue Pulse</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/app-refresh.css}">
+</head>
+<body>
+<div class="app-shell">
+    <div th:replace="~{fragments/layout :: sidebar('issue-pulse')}"></div>
+
+    <main class="main-content">
+        <div th:replace="~{fragments/layout :: topbar('Issue Pulse')}"></div>
+
+        <section class="dashboard-intro">
+            <div>
+                <span class="eyebrow">Campus issues</span>
+                <p class="page-description">
+                    See which issues have been reported and follow the ones that affect you.
+                </p>
+            </div>
+            <a class="button-primary" th:href="@{/student/complaints/new}">
+                Report an issue
+            </a>
+        </section>
+
+        <div th:if="${#lists.isEmpty(pulses)}" class="empty-state">
+            <h2>No issues reported yet</h2>
+            <p>When students report an issue, it will appear here.</p>
+        </div>
+
+        <div class="complaint-list" th:unless="${#lists.isEmpty(pulses)}">
+            <article class="complaint-card pulse-card" th:each="pulse : ${pulses}"
+                     th:classappend="${followingPulseIds.contains(pulse.id)} ? ' is-following' : ''">
+                <div>
+                    <h3 th:text="${pulse.title}">Issue title</h3>
+                    <div class="complaint-meta">
+                        <span th:text="${pulse.category}">Category</span>
+						<span th:if="${!#strings.isEmpty(pulse.location)}" th:text="${pulse.location}">Location</span>
+                        <span th:text="|${pulse.reportCount} reports|">0 reports</span>
+                        <span th:text="|${pulse.followers.size()} following|">0 following</span>
+                    </div>
+                </div>
+
+                <div class="pulse-actions">
+                    <th:block th:if="${followingPulseIds.contains(pulse.id)}">
+                        <span class="following-chip">Following</span>
+                        <form th:action="@{/student/issue-pulse/{id}/unfollow(id=${pulse.id})}"
+                              method="post">
+                            <button type="submit" class="btn btn-unfollow">Unfollow</button>
+                        </form>
+                    </th:block>
+
+                    <form th:unless="${followingPulseIds.contains(pulse.id)}"
+                          th:action="@{/student/issue-pulse/{id}/follow(id=${pulse.id})}"
+                          method="post">
+                        <button type="submit" class="btn btn-follow">Follow issue</button>
+                    </form>
+                </div>
+            </article>
+        </div>
+    </main>
+</div>
+</body>
+</html>

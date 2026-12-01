@@ -23,8 +23,8 @@ public class HodController {
     @GetMapping("/dashboard")
     public String dashboard(Authentication auth, Model model) {
         User hod = userService.findByEmail(auth.getName());
-        model.addAttribute("departmentComplaints", complaintService.getByDepartment(hod.getDepartment()));
-        model.addAttribute("staffList", userService.findStaffByDepartment(hod.getDepartment()));
+        model.addAttribute("departmentComplaints", complaintService.getByDepartment(hod.getDepartment().getName()));
+        model.addAttribute("staffList", userService.findStaffByDepartment(hod.getDepartment().getName()));
         return "hod/dashboard";
     }
 
