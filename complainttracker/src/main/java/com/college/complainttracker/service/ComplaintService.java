@@ -48,7 +48,7 @@ public class ComplaintService {
         if (priority == null) return now.plusDays(5);
 
         switch (priority.toUpperCase()) {
-            case "HIGH":   return now.plusSeconds(20);
+            case "HIGH":   return now.plusHours(24);
             case "MEDIUM": return now.plusDays(3);
             case "LOW":    return now.plusDays(7);
             default:       return now.plusDays(5);
@@ -182,7 +182,7 @@ public class ComplaintService {
         return result;
     }
 
-    @Scheduled(fixedRate = 15 * 15 * 100)
+    @Scheduled(fixedDelay = 60_000)
     public void runSlaEscalationCheck() {
         List<ComplaintStatus> excluded = Arrays.asList(ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED, ComplaintStatus.REJECTED);
         List<Complaint> overdue = complaintRepository
